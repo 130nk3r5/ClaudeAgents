@@ -1,7 +1,8 @@
-const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { Scanner } = require('./src/scanner');
+const { Team } = require('./src/team');
 
 const scanner = new Scanner();
 let win = null;
@@ -53,6 +54,19 @@ app.whenReady().then(() => {
     return 'not a folder';
   });
   ipcMain.handle('refresh', tick);
+
+  // Team: roles live in userData (seeded from ./team) so edits survive app updates.
+  const team = new Team(path.join(app.getPath('userData'), 'team'), path.join(__dirname, 'team'));
+  const safe = (fn) => async (_e, ...a) => { try { return { ok: true, data: await fn(...a) }; } catch (err) { return { ok: false, error: err.message }; } };
+  ipcMain.handle('team:list', safe(() => team.list()));
+  ipcMain.handle('team:save', safe((role, original) => team.save(role, original)));
+  ipcMain.handle('team:remove', safe((name) => team.remove(name)));
+  ipcMain.handle('team:reset', safe(() => team.reset()));
+  ipcMain.handle('team:launch', safe((opts) => team.launch(opts)));
+  ipcMain.handle('team:pickFolder', safe(async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose the project the team will work in', properties: ['openDirectory'] });
+    return r.canceled ? null : r.filePaths[0];
+  }));
 
   // Dev aid: AGENT_WATCH_SHOT=out.png npm start  -> saves a screenshot after 4s and quits.
   if (process.env.AGENT_WATCH_SHOT) {

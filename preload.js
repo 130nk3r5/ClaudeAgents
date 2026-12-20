@@ -9,4 +9,12 @@ contextBridge.exposeInMainWorld('agentWatch', {
   copy: (text) => ipcRenderer.invoke('copy', text),
   openFolder: (dir) => ipcRenderer.invoke('openFolder', dir),
   refresh: () => ipcRenderer.invoke('refresh'),
+  team: {
+    list: () => ipcRenderer.invoke('team:list'),
+    save: (role, original) => ipcRenderer.invoke('team:save', role, original),
+    remove: (name) => ipcRenderer.invoke('team:remove', name),
+    reset: () => ipcRenderer.invoke('team:reset'),
+    launch: (opts) => ipcRenderer.invoke('team:launch', opts),
+    pickFolder: () => ipcRenderer.invoke('team:pickFolder'),
+  },
 });

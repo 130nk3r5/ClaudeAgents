@@ -13,7 +13,7 @@ function newSession(file, kind) {
   return {
     id: '', file, kind, parentId: null, agentId: null,
     title: '', firstPrompt: '', lastPrompt: '', lastText: '',
-    cwd: '', branch: '', model: '', version: '', permissionMode: '',
+    agentSetting: '', cwd: '', branch: '', model: '', version: '', permissionMode: '',
     startedAt: 0, updatedAt: 0,
     msgIds: new Set(),
     tokens: { in: 0, out: 0, cacheRead: 0, cacheWrite: 0 },
@@ -64,6 +64,7 @@ function apply(s, o) {
   const t = ts(o);
   if (o.sessionId && !s.id) s.id = o.sessionId;
   if (o.agentId && !s.agentId) s.agentId = o.agentId;
+  if (o.agentSetting) s.agentSetting = o.agentSetting;
   if (o.cwd) s.cwd = o.cwd;
   if (o.gitBranch) s.branch = o.gitBranch;
   if (o.version) s.version = o.version;
@@ -272,7 +273,7 @@ class Scanner {
         title: s.kind === 'subagent'
           ? (s.meta && s.meta.description) || clip(s.firstPrompt, 60) || 'Subagent'
           : s.title || clip(s.firstPrompt, 70) || 'Untitled session',
-        agentType: s.meta ? s.meta.agentType : null,
+        agentType: s.meta ? s.meta.agentType : null, agentSetting: s.agentSetting || null,
         project: s.cwd || s.project, branch: s.branch, model: (s.meta && s.meta.model) || s.model,
         version: s.version, permissionMode: s.permissionMode,
         firstPrompt: clip(s.firstPrompt, 600), lastPrompt: clip(s.lastPrompt, 600), lastText: clip(s.lastText, 900),
