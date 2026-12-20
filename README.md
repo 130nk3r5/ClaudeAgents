@@ -1,18 +1,51 @@
 # Agent Watch
 
-A live dashboard for the Claude Code agents running on this machine.
+A live dashboard for the Claude Code agents running on this machine, and a launcher for an orchestrated delivery team.
 
 ```
 npm install
 npm start
 ```
 
+## Monitor
+
 It tails Claude Code's session transcripts in `~/.claude/projects/**/*.jsonl` (override with `CLAUDE_PROJECTS_DIR`) every 1.2 s, reading only the new bytes. Nothing is sent anywhere.
 
-**Per agent:** status (Working / Thinking / Idle / Stalled / Done / Dormant), the tool call running right now and how long it has run, todo-list progress ring, subagents, tokens, context size, a 30-minute tool-call sparkline. Click a card for the full plan, tool mix, latest prompt and reply, a live event feed, and a "copy resume command" button.
+**Per agent:** status, the tool call running right now and how long it has run, todo-list progress ring, subagents, tokens, context size, and a 30-minute tool-call sparkline. Click a card for the full plan, tool mix, latest prompt and reply, a live event feed, and a "copy resume command" button.
 
-**Status rules** (`src/scanner.js` → `statusOf`): a tool call with no result yet means *Working*; a prompt or tool result waiting on the model means *Thinking*; no progress on either for 15 min means *Stalled* (often a permission prompt); a finished turn means *Idle*; no activity for 6 h means *Dormant* (under the Archive filter).
+**Status rules** (`src/scanner.js` → `statusOf`):
+
+- *Working*: a tool call has no result yet.
+- *Thinking*: a prompt or tool result is waiting on the model.
+- *Stalled*: no progress on either for 15 min, often a permission prompt.
+- *Idle*: the turn has finished.
+- *Stopped*: a subagent that was interrupted.
+- *Dormant*: no activity for 6 h. These are under the Archive filter.
+
+## Team
+
+The **Team** view runs a delivery team built from native Claude Code subagents:
+
+```
+Orchestrator ─▶ Architect ─▶ Developer(s) ─▶ Tester ─▶ Reviewer
+                                 ▲                         │
+                                 └──── fix loop (≤3) ──────┘
+```
+
+- **Roles** are ordinary `.claude/agents/*.md` files. Edit any role's description, model, tools and instructions in the app, or add your own (for example a `security-reviewer`). Edits are stored in the app's user-data folder; the defaults live in [`team/`](team/).
+- **Launch** a run by choosing a project folder and writing a brief. The app then:
+  1. writes the roles into `<project>/.claude/agents/`, refusing to overwrite agent files the project already has;
+  2. adds a list of the current roles to the orchestrator's prompt;
+  3. saves the brief to `<project>/.agent-team/runs/<timestamp>/brief.md`;
+  4. opens a terminal running `claude --agent orchestrator`.
+
+  The session is interactive, so you approve permission prompts in that terminal. The team keeps `design.md` and `progress.md` next to the brief. You may want to add `.agent-team/` to the project's `.gitignore`.
+- **Monitor** marks team runs with a TEAM badge and a pipeline strip that lights up as each role works.
+
+The working files go in `.agent-team/` rather than `.claude/` because Claude Code protects `.claude/`: agents can't write there, even with edits auto-accepted.
+
+## Other
 
 Keys: `/` search, `Esc` close drawer / clear search.
 
-`npm run check` prints the same data in the terminal without Electron.
+`npm run check` prints the monitor data in the terminal without Electron. `AGENT_WATCH_SHOT=out.png [AGENT_WATCH_JS="setView('team')"] npm start` saves a screenshot and quits.

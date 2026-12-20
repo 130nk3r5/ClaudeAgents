@@ -124,7 +124,7 @@ class Team {
     this.install(project);
 
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-    const runRel = `.claude/team/runs/${stamp}`;
+    const runRel = `.agent-team/runs/${stamp}`;
     const runDir = path.join(project, ...runRel.split('/'));
     fs.mkdirSync(runDir, { recursive: true });
     fs.writeFileSync(path.join(runDir, 'brief.md'), `# Brief\n\n${brief}\n`);

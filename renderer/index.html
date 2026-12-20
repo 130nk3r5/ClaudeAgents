@@ -48,13 +48,17 @@
   </section>
 
   <nav class="toolbar">
+    <div class="chips views" id="views">
+      <button class="chip on" data-v="monitor">Monitor</button>
+      <button class="chip" data-v="team">Team</button>
+    </div>
     <div class="chips" id="filters">
       <button class="chip on" data-f="all">All</button>
       <button class="chip" data-f="active">Working</button>
       <button class="chip" data-f="idle">Idle</button>
       <button class="chip" data-f="dormant">Archive</button>
     </div>
-    <label class="search">
+    <label class="search" id="searchbox">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" placeholder="Filter by title, project, branch…" spellcheck="false" />
       <kbd>/</kbd>
@@ -69,6 +73,36 @@
     <p class="dim" id="root-path"></p>
   </div>
 
+  <section id="teamview" class="teamview hidden">
+    <div class="flowwrap"><div id="flow" class="pipe big"></div><div class="flow-note">The orchestrator hands each stage to a specialist and loops failed tests or blocking review findings back to a developer.</div></div>
+    <div class="tv-cols">
+      <div class="tv-left">
+        <div class="panel launch">
+          <h2>Launch a team run</h2>
+          <label class="fl">Project folder</label>
+          <div class="row"><input id="l-dir" readonly placeholder="Choose the repository the team will work in" /><button id="l-browse" class="btn">Browse…</button></div>
+          <label class="fl">Brief</label>
+          <textarea id="l-brief" rows="5" placeholder="What should the team build or fix? Include goals, constraints and how you'll judge it done."></textarea>
+          <label class="fl">Permissions</label>
+          <div class="row">
+            <select id="l-mode">
+              <option value="manual">Ask before actions (manual)</option>
+              <option value="acceptEdits">Auto-accept file edits</option>
+              <option value="auto">Auto mode</option>
+              <option value="plan">Plan only, no changes</option>
+            </select>
+            <button id="l-go" class="btn primary">Launch team</button>
+          </div>
+          <div id="l-msg" class="msg"></div>
+        </div>
+        <div class="roster-head"><h3>Roles</h3><button id="t-add" class="btn">+ Add role</button></div>
+        <div id="roster" class="roster"></div>
+        <button id="t-reset" class="linkbtn">Reset all roles to defaults</button>
+      </div>
+      <div class="tv-right panel" id="editor"></div>
+    </div>
+  </section>
+
   <aside id="drawer" class="drawer" aria-hidden="true">
     <div class="drawer-inner" id="drawer-body"></div>
   </aside>
@@ -76,5 +110,6 @@
   <div id="toast" class="toast"></div>
 
   <script src="app.js"></script>
+  <script src="team.js"></script>
 </body>
 </html>

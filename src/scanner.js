@@ -150,6 +150,12 @@ function applyUser(s, o, t) {
 }
 
 function userPrompt(s, o, text, t) {
+  if (String(text).trim().startsWith('[Request interrupted')) {
+    s.pending.clear();
+    s.last = { kind: 'interrupted', ts: t, stop: null };
+    pushFeed(s, { ts: t, kind: 'error', label: 'Stopped', detail: 'interrupted' });
+    return;
+  }
   if (o.isMeta || !isRealPrompt(text)) return;
   if (!s.firstPrompt) s.firstPrompt = text;
   s.lastPrompt = text;
@@ -164,12 +170,25 @@ function statusOf(s, now) {
   if (s.kind === 'subagent' && s.meta && s.meta.finished) return 'done';
   if (s.pending.size) return age < 15 * 60e3 ? 'running' : 'stalled';
   const k = s.last.kind;
+  if (k === 'interrupted') return s.kind === 'subagent' ? 'stopped' : age > 6 * 3600e3 ? 'dormant' : 'idle';
   const busy = k === 'prompt' || k === 'tool_result' || k === 'thinking' || (k === 'assistant' && s.last.stop !== 'end_turn');
   if (busy && age < 3 * 60e3) return 'thinking';
   if (s.kind === 'subagent' && (k === 'turn_end' || s.last.stop === 'end_turn')) return 'done';
   if (busy && age < 15 * 60e3) return 'stalled';
   if (age > 6 * 3600e3) return 'dormant';
   return 'idle';
+}
+
+// Team runs launched by Agent Watch point the orchestrator at .agent-team/runs/<stamp>/brief.md.
+function briefOf(s) {
+  if (s.brief !== undefined) return s.brief;
+  const m = String(s.firstPrompt || '').match(/(\.agent-team\/runs\/[\w-]+\/brief\.md)/);
+  if (!m || !s.cwd) return '';
+  try {
+    const text = fs.readFileSync(path.join(s.cwd, ...m[1].split('/')), 'utf8');
+    s.brief = text.split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^#\s*brief$/i.test(l)) || '';
+  } catch { s.brief = ''; }
+  return s.brief;
 }
 
 class Scanner {
@@ -264,6 +283,7 @@ class Scanner {
     }
     const view = (s) => {
       const status = statusOf(s, now);
+      const brief = s.kind === 'session' ? briefOf(s) : '';
       const current = [...s.pending.values()].sort((a, b) => b.ts - a.ts)[0] || null;
       const done = s.todos.filter((x) => x.status === 'completed').length;
       const activeTodo = s.todos.find((x) => x.status === 'in_progress');
@@ -272,7 +292,7 @@ class Scanner {
         sessionId: s.id, kind: s.kind, status,
         title: s.kind === 'subagent'
           ? (s.meta && s.meta.description) || clip(s.firstPrompt, 60) || 'Subagent'
-          : s.title || clip(s.firstPrompt, 70) || 'Untitled session',
+          : brief ? clip(brief, 70) : s.title || clip(s.firstPrompt, 70) || 'Untitled session',
         agentType: s.meta ? s.meta.agentType : null, agentSetting: s.agentSetting || null,
         project: s.cwd || s.project, branch: s.branch, model: (s.meta && s.meta.model) || s.model,
         version: s.version, permissionMode: s.permissionMode,

@@ -9,7 +9,7 @@ let query = '';
 let openId = null;
 let lastStats = {};
 
-const STATUS_LABEL = { running: 'Working', thinking: 'Thinking', idle: 'Idle', stalled: 'Stalled', done: 'Done', dormant: 'Dormant' };
+const STATUS_LABEL = { running: 'Working', thinking: 'Thinking', idle: 'Idle', stalled: 'Stalled', done: 'Done', stopped: 'Stopped', dormant: 'Dormant' };
 const ACTIVE = new Set(['running', 'thinking', 'stalled']);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,6 +67,7 @@ function createCard(id) {
       </div>
     </div>
     <div class="now"><span class="tool"></span><span class="what"></span><span class="el"></span></div>
+    <div class="pipe"></div>
     <div class="card-foot">
       <div class="nums">
         <div class="num"><b data-n="tools"></b><small>tools</small></div>
@@ -89,9 +90,16 @@ function updateCard(el, s) {
   $('.title', el).title = s.title;
   $('.badge', el).textContent = STATUS_LABEL[s.status] || s.status;
 
-  const metaKey = s.project + s.branch + s.model;
+  const team = isTeamSession(s);
+  el.classList.toggle('team', team);
+  const pipeKey = team ? JSON.stringify([s.status, s.subagents.map((a) => a.agentType + a.status), teamRoles.map((r) => r.name + r.color)]) : '';
+  if (!prev || prev._pipeKey !== pipeKey) $('.pipe', el).innerHTML = team ? renderPipe(s) : '';
+  s._pipeKey = pipeKey;
+
+  const metaKey = s.project + s.branch + s.model + team;
   if (!prev || prev._metaKey !== metaKey) {
     $('.meta', el).innerHTML =
+      (team ? '<span class="pill teampill">TEAM</span>' : '') +
       `<span title="${esc(s.project)}">${ICON.folder}${esc(shortPath(s.project))}</span>` +
       (s.branch && s.branch !== 'HEAD' ? `<span class="pill">${ICON.branch}${esc(s.branch)}</span>` : '') +
       (s.model ? `<span class="pill">${ICON.chip}${esc(shortModel(s.model))}</span>` : '');
@@ -250,6 +258,8 @@ function renderHud() {
 /* ---------------- render ---------------- */
 function render() {
   renderHud();
+  if (view === 'team') return;
+  if (pendingOpen && findById(pendingOpen)) { const id = pendingOpen; pendingOpen = null; setTimeout(() => openDrawer(id), 50); }
   const visible = snap.sessions.filter(matches);
   const ids = new Set(visible.map((s) => s.id));
   for (const [id, el] of cards) if (!ids.has(id)) { el.remove(); cards.delete(id); }
@@ -285,7 +295,7 @@ function renderDrawer(force) {
   if (!s) return closeDrawer();
   const sel = getSelection();
   if (!force && sel && !sel.isCollapsed && body.contains(sel.anchorNode)) return; // don't clobber a selection
-  const key = JSON.stringify([s.status, s.updatedAt, s.toolCalls, s.feed.length, s.todos, (s.subagents || []).map((a) => a.status + a.toolCalls), s.current && s.current.ts]);
+  const key = JSON.stringify([teamRoles.length, s.status, s.updatedAt, s.toolCalls, s.feed.length, s.todos, (s.subagents || []).map((a) => a.status + a.toolCalls), s.current && s.current.ts]);
   if (!force && body._key === key) return;
   body._key = key;
   const scroll = body.scrollTop;
@@ -295,6 +305,8 @@ function renderDrawer(force) {
   const tmax = Math.max(1, ...tools.map((t) => t[1]));
   const feed = [...s.feed].reverse();
   const isSession = s.kind === 'session';
+  const team = isSession && isTeamSession(s);
+  const runDir = team ? runFolderOf(s) : null;
 
   body.innerHTML = `
     <div class="d-top">
@@ -313,6 +325,7 @@ function renderDrawer(force) {
     <div class="actions">
       ${isSession && s.sessionId ? `<button class="btn primary" data-copy="claude --resume ${esc(s.sessionId)}">${ICON.term}Copy resume command</button>` : ''}
       ${s.project ? `<button class="btn" data-open="${esc(s.project)}">${ICON.folder}Open folder</button>` : ''}
+      ${runDir ? `<button class="btn" data-open="${esc(runDir)}">${ICON.folder}Open run folder</button>` : ''}
       ${s.sessionId ? `<button class="btn" data-copy="${esc(s.sessionId)}">${ICON.copy}Copy session ID</button>` : ''}
     </div>
 
@@ -326,6 +339,8 @@ function renderDrawer(force) {
       <div><b>${s.turns}</b><small>prompts</small></div>
       <div><b style="color:${s.errors ? 'var(--red)' : 'inherit'}">${s.errors}</b><small>tool errors</small></div>
     </div>
+
+    ${team ? `<div class="sec"><h3>Team pipeline</h3><div class="pipe">${renderPipe(s)}</div></div>` : ''}
 
     ${s.current ? `<div class="sec"><h3>Running now</h3><div class="now" style="margin:0"><span class="tool">${esc(s.current.name)}</span><span class="what">${esc(s.current.label)}</span><span class="el" data-since="${s.current.ts}">${fmtAgo(Date.now() - s.current.ts)}</span></div></div>` : ''}
 

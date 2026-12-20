@@ -68,10 +68,10 @@ app.whenReady().then(() => {
     return r.canceled ? null : r.filePaths[0];
   }));
 
-  // Dev aid: AGENT_WATCH_SHOT=out.png npm start  -> saves a screenshot after 4s and quits.
+  // Dev aid: AGENT_WATCH_SHOT=out.png [AGENT_WATCH_JS="setView('team')"] npm start -> runs the JS, saves a screenshot, quits.
   if (process.env.AGENT_WATCH_SHOT) {
     setTimeout(async () => {
-      if (process.env.AGENT_WATCH_DRAWER) { await win.webContents.executeJavaScript("document.querySelector('.card')?.click()"); await new Promise((r) => setTimeout(r, 700)); }
+      if (process.env.AGENT_WATCH_JS) { await win.webContents.executeJavaScript(process.env.AGENT_WATCH_JS); await new Promise((r) => setTimeout(r, 900)); }
       const img = await win.webContents.capturePage();
       fs.writeFileSync(process.env.AGENT_WATCH_SHOT, img.toPNG());
       app.quit();
