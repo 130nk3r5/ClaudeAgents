@@ -19,6 +19,7 @@ function createWindow() {
     frame: false,
     backgroundColor: '#06070c',
     title: 'Agent Watch',
+    icon: path.join(__dirname, 'assets', 'icon.png'),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -43,6 +44,8 @@ function tick() {
   for (const s of snap.sessions) s.conn = sessions.status(s.sessionId);
   win.webContents.send('snapshot', snap);
 }
+
+if (process.platform === 'win32') app.setAppUserModelId('com.agentwatch.app');
 
 app.whenReady().then(() => {
   createWindow();

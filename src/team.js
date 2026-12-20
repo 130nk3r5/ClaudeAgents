@@ -87,7 +87,7 @@ class Team {
   reset() {
     fs.mkdirSync(this.dir, { recursive: true });
     for (const f of fs.readdirSync(this.dir)) if (f.endsWith('.md')) fs.rmSync(path.join(this.dir, f));
-    for (const f of fs.readdirSync(this.defaultsDir)) if (f.endsWith('.md')) fs.copyFileSync(path.join(this.defaultsDir, f), path.join(this.dir, f));
+    for (const f of fs.readdirSync(this.defaultsDir)) if (f.endsWith('.md')) fs.writeFileSync(path.join(this.dir, f), fs.readFileSync(path.join(this.defaultsDir, f)));
     return this.list();
   }
 
@@ -139,7 +139,7 @@ class Team {
 
     // Every value here is ours or sanitized, but quote for PowerShell anyway; -EncodedCommand avoids shell parsing of the script.
     const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
-    const script = `$host.UI.RawUI.WindowTitle = ${q(title)}; & claude ${args.map(q).join(' ')}`;
+    const script = `$host.UI.RawUI.WindowTitle = ${q(title)}; & ${q(require('./sessions').CLAUDE)} ${args.map(q).join(' ')}`;
     const encoded = Buffer.from(script, 'utf16le').toString('base64');
     let wt = false;
     try { execFileSync('where.exe', ['wt.exe'], { stdio: 'ignore' }); wt = true; } catch { /* no Windows Terminal */ }

@@ -102,7 +102,7 @@ function updateCard(el, s) {
     $('.meta', el).innerHTML =
       (conn === 'app' ? '<span class="pill connpill app">● LIVE HERE</span>' : conn ? '<span class="pill connpill">⌨ TERMINAL</span>' : '') +
       (team ? '<span class="pill teampill">TEAM</span>' : '') +
-      `<span title="${esc(s.project)}">${ICON.folder}${esc(shortPath(s.project))}</span>` +
+      `<span class="path" title="${esc(s.project)}">${ICON.folder}${esc(shortPath(s.project))}</span>` +
       (s.branch && s.branch !== 'HEAD' ? `<span class="pill">${ICON.branch}${esc(s.branch)}</span>` : '') +
       (s.model ? `<span class="pill">${ICON.chip}${esc(shortModel(s.model))}</span>` : '');
   }

@@ -6,9 +6,54 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "check": "node scripts/check.js"
+    "check": "node scripts/check.js",
+    "icon": "electron scripts/make-icon.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis"
   },
   "devDependencies": {
-    "electron": "^45.8.2"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Agent Watch",
+  "author": "Hugo Human",
+  "build": {
+    "appId": "com.agentwatch.app",
+    "productName": "Agent Watch",
+    "copyright": "Copyright © 2026 Hugo Human",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "renderer/**",
+      "team/**",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Agent Watch",
+      "artifactName": "AgentWatch-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

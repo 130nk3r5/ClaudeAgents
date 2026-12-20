@@ -5,7 +5,20 @@ const crypto = require('crypto');
 const fs = require('fs');
 const { EventEmitter } = require('events');
 
-const CLAUDE = process.env.CLAUDE_BIN || 'claude';
+const os = require('os');
+const path = require('path');
+
+// Apps started from the Start menu may not see the shell's PATH; fall back to the standard install location.
+function findClaude() {
+  if (process.env.CLAUDE_BIN) return process.env.CLAUDE_BIN;
+  const exe = process.platform === 'win32' ? 'claude.exe' : 'claude';
+  for (const dir of (process.env.PATH || '').split(path.delimiter)) {
+    try { if (dir && fs.existsSync(path.join(dir, exe))) return path.join(dir, exe); } catch { /* skip */ }
+  }
+  const local = path.join(os.homedir(), '.local', 'bin', exe);
+  return fs.existsSync(local) ? local : 'claude';
+}
+const CLAUDE = findClaude();
 const MODES = ['manual', 'acceptEdits', 'auto', 'plan'];
 const MODELS = ['', 'fable', 'opus', 'sonnet', 'haiku'];
 const IDLE_KILL_MS = 15 * 60e3;
@@ -242,4 +255,4 @@ class SessionManager extends EventEmitter {
   shutdown() { clearInterval(this.timer); for (const l of this.live.values()) { try { l.proc.kill(); } catch { /* gone */ } } }
 }
 
-module.exports = { SessionManager };
+module.exports = { SessionManager, CLAUDE };

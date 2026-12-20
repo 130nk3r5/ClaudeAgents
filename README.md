@@ -59,3 +59,15 @@ The working files go in `.agent-team/` rather than `.claude/` because Claude Cod
 Keys: `/` search, `Esc` close drawer / clear search.
 
 `npm run check` prints the monitor data in the terminal without Electron. `AGENT_WATCH_SHOT=out.png [AGENT_WATCH_JS="setView('team')"] npm start` saves a screenshot and quits.
+
+## Installer
+
+```
+npm run dist
+```
+
+This builds a Windows installer at `dist/AgentWatch-Setup-<version>.exe` with electron-builder. It installs per user (no admin needed), lets you choose the folder, and adds Start menu and desktop shortcuts. `npm run pack` builds an unpacked app in `dist/win-unpacked/` for quick testing.
+
+The installer isn't code-signed, so Windows SmartScreen will warn the first time it runs: choose **More info → Run anyway**.
+
+The icon source is `assets/icon.svg`. After editing it, run `npm run icon` to regenerate `assets/icon.png`.

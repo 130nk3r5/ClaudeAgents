@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="38%" cy="30%" r="85%">
+      <stop offset="0" stop-color="#262b47"/>
+      <stop offset=".55" stop-color="#11131f"/>
+      <stop offset="1" stop-color="#06070c"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a4c" stop-opacity=".9"/>
+      <stop offset=".5" stop-color="#a78bfa" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#4fe3d1" stop-opacity=".8"/>
+    </linearGradient>
+    <radialGradient id="sweep" cx="512" cy="512" r="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff8a4c" stop-opacity=".0"/>
+      <stop offset="1" stop-color="#ff8a4c" stop-opacity=".55"/>
+    </radialGradient>
+    <linearGradient id="wedge" x1="512" y1="512" x2="800" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff8a4c" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#ff8a4c" stop-opacity=".6"/>
+    </linearGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff4ec"/>
+      <stop offset=".35" stop-color="#ffb07f"/>
+      <stop offset="1" stop-color="#ff6a2b" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <radialGradient id="warm" cx="300" cy="250" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d97757" stop-opacity=".38"/><stop offset="1" stop-color="#d97757" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cool" cx="800" cy="830" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4f46e5" stop-opacity=".42"/><stop offset="1" stop-color="#4f46e5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wedgeFade" gradientUnits="userSpaceOnUse" x1="842" y1="540" x2="760" y2="320">
+      <stop offset="0" stop-color="#ff8a4c" stop-opacity="0"/><stop offset="1" stop-color="#ff8a4c" stop-opacity=".55"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="64" y="64" width="896" height="896" rx="208"/></clipPath>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0V56" fill="none" stroke="#8ca0dc" stroke-opacity=".07" stroke-width="2"/>
+    </pattern>
+  </defs>
+
+  <!-- tile -->
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#bg)"/>
+  <g clip-path="url(#tile)">
+    <rect x="64" y="64" width="896" height="896" fill="url(#grid)"/>
+    <rect x="64" y="64" width="896" height="896" fill="url(#warm)"/>
+    <rect x="64" y="64" width="896" height="896" fill="url(#cool)"/>
+  </g>
+  <rect x="66" y="66" width="892" height="892" rx="206" fill="none" stroke="url(#rim)" stroke-width="4" opacity=".7"/>
+
+  <!-- radar rings -->
+  <g fill="none" stroke="#c9d2f0">
+    <circle cx="512" cy="512" r="330" stroke-opacity=".22" stroke-width="5"/>
+    <circle cx="512" cy="512" r="236" stroke-opacity=".18" stroke-width="4"/>
+    <circle cx="512" cy="512" r="142" stroke-opacity=".16" stroke-width="4"/>
+    <path d="M512 160V864M160 512H864" stroke-opacity=".08" stroke-width="3"/>
+  </g>
+
+  <!-- sweep -->
+  <path d="M512 512 L790 335 A330 330 0 0 1 836 570 Z" fill="url(#wedgeFade)"/>
+  <path d="M512 512 L790 335" stroke="#ffb07f" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/>
+
+  <!-- links from core to agents -->
+  <g stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16" opacity=".75">
+    <path d="M512 512 L705 380" stroke="#ff8a4c"/>
+    <path d="M512 512 L340 340" stroke="#a78bfa"/>
+    <path d="M512 512 L360 690" stroke="#4fe3d1"/>
+    <path d="M512 512 L690 700" stroke="#f472b6"/>
+  </g>
+
+  <!-- agent nodes -->
+  <g filter="url(#glow)">
+    <circle cx="705" cy="380" r="34" fill="#ff8a4c"/>
+    <circle cx="340" cy="340" r="27" fill="#a78bfa"/>
+    <circle cx="360" cy="690" r="30" fill="#4fe3d1"/>
+    <circle cx="690" cy="700" r="24" fill="#f472b6"/>
+  </g>
+  <g fill="#06070c" opacity=".55">
+    <circle cx="705" cy="380" r="12"/><circle cx="340" cy="340" r="9"/><circle cx="360" cy="690" r="10"/><circle cx="690" cy="700" r="8"/>
+  </g>
+  <circle cx="705" cy="380" r="56" fill="none" stroke="#ff8a4c" stroke-width="5" opacity=".45"/>
+
+  <!-- core -->
+  <circle cx="512" cy="512" r="120" fill="url(#core)" opacity=".9"/>
+  <circle cx="512" cy="512" r="40" fill="#fff1e6" filter="url(#glow)"/>
+</svg>
