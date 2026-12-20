@@ -9,6 +9,17 @@ contextBridge.exposeInMainWorld('agentWatch', {
   copy: (text) => ipcRenderer.invoke('copy', text),
   openFolder: (dir) => ipcRenderer.invoke('openFolder', dir),
   refresh: () => ipcRenderer.invoke('refresh'),
+  onLive: (cb) => ipcRenderer.on('live', (_e, data) => cb(data)),
+  chat: {
+    get: (id) => ipcRenderer.invoke('chat:get', id),
+    start: (opts) => ipcRenderer.invoke('session:start', opts),
+    send: (opts) => ipcRenderer.invoke('session:send', opts),
+    fork: (opts) => ipcRenderer.invoke('session:fork', opts),
+    respond: (id, requestId, decision) => ipcRenderer.invoke('session:respond', id, requestId, decision),
+    interrupt: (id) => ipcRenderer.invoke('session:interrupt', id),
+    setMode: (id, mode) => ipcRenderer.invoke('session:mode', id, mode),
+    disconnect: (id) => ipcRenderer.invoke('session:disconnect', id),
+  },
   team: {
     list: () => ipcRenderer.invoke('team:list'),
     save: (role, original) => ipcRenderer.invoke('team:save', role, original),

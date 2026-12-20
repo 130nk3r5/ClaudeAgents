@@ -7,6 +7,8 @@ const { StringDecoder } = require('string_decoder');
 
 const ROOT = process.env.CLAUDE_PROJECTS_DIR || path.join(os.homedir(), '.claude', 'projects');
 const FEED_MAX = 60;
+const CHAT_MAX = 400;
+const TEXT_MAX = 20000;
 const SKIP_PREFIXES = ['{"type":"api-request', '{"type":"file-history', '{"type":"atis', '{"type":"session-owner', '{"type":"mode"'];
 
 function newSession(file, kind) {
@@ -23,6 +25,7 @@ function newSession(file, kind) {
     last: { kind: 'none', ts: 0, stop: null },
     todos: [], taskSeq: 0,
     feed: [], toolTimes: [],
+    chat: [], chatSeq: 0, chatTools: new Map(),
     meta: null,
   };
 }
@@ -48,6 +51,18 @@ function describeTool(name, input = {}) {
       return clip(v, 80);
     }
   }
+}
+
+// Readable conversation history for the chat view.
+function pushChat(s, entry) {
+  s.chat.push(entry);
+  if (s.chat.length > CHAT_MAX) s.chat.splice(0, s.chat.length - CHAT_MAX);
+  s.chatSeq++;
+}
+function resultText(c) {
+  const v = c.content;
+  const t = typeof v === 'string' ? v : Array.isArray(v) ? v.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : '';
+  return t.length > 1500 ? t.slice(0, 1500) + '\n…' : t;
 }
 
 function pushFeed(s, entry) {
@@ -101,6 +116,7 @@ function applyAssistant(s, o, t) {
   for (const c of Array.isArray(m.content) ? m.content : []) {
     if (c.type === 'text' && c.text && c.text.trim()) {
       s.lastText = c.text;
+      if (s.kind === 'session') pushChat(s, { k: 'assistant', text: c.text.slice(0, TEXT_MAX), ts: t });
       pushFeed(s, { ts: t, kind: 'say', label: 'Claude', detail: clip(c.text, 200) });
     } else if (c.type === 'thinking') {
       s.last = { kind: 'thinking', ts: t, stop: null };
@@ -112,6 +128,7 @@ function applyAssistant(s, o, t) {
       if (t) s.toolTimes.push(t);
       s.pending.set(c.id, { name: c.name, label, ts: t });
       pushFeed(s, { ts: t, kind: 'tool', id: c.id, label: c.name, detail: label });
+      if (s.kind === 'session') { const e = { k: 'tool', id: c.id, name: c.name, label, ts: t }; s.chatTools.set(c.id, e); pushChat(s, e); }
       if (c.name === 'TodoWrite' && Array.isArray(input.todos)) {
         s.todos = input.todos.map((x) => ({ text: x.content || x.subject || '', active: x.activeForm || '', status: x.status || 'pending' }));
       } else if (c.name === 'TaskCreate') {
@@ -142,6 +159,8 @@ function applyUser(s, o, t) {
       }
       const fe = s.feed.find((f) => f.id === c.tool_use_id);
       if (fe) { fe.done = true; fe.dur = t && fe.ts ? t - fe.ts : 0; if (c.is_error) fe.err = true; }
+      const ce = s.chatTools.get(c.tool_use_id);
+      if (ce) { ce.done = true; ce.err = !!c.is_error; ce.dur = t && ce.ts ? t - ce.ts : 0; ce.result = resultText(c); s.chatTools.delete(c.tool_use_id); s.chatSeq++; }
     } else if (c.type === 'text' && !o.isMeta) {
       userPrompt(s, o, c.text, t);
     }
@@ -154,6 +173,7 @@ function userPrompt(s, o, text, t) {
     s.pending.clear();
     s.last = { kind: 'interrupted', ts: t, stop: null };
     pushFeed(s, { ts: t, kind: 'error', label: 'Stopped', detail: 'interrupted' });
+    if (s.kind === 'session') pushChat(s, { k: 'note', text: 'Interrupted', ts: t });
     return;
   }
   if (o.isMeta || !isRealPrompt(text)) return;
@@ -162,6 +182,7 @@ function userPrompt(s, o, text, t) {
   s.turns++;
   s.last = { kind: 'prompt', ts: t, stop: null };
   pushFeed(s, { ts: t, kind: 'prompt', label: o.isSidechain ? 'Task' : 'You', detail: clip(text, 200) });
+  if (s.kind === 'session') pushChat(s, { k: 'user', text: String(text).slice(0, TEXT_MAX), ts: t });
 }
 
 function statusOf(s, now) {
@@ -274,6 +295,16 @@ class Scanner {
     } catch { return false; }
   }
 
+  session(id) {
+    for (const f of this.files.values()) if (f.s.kind === 'session' && f.s.id === id) return f.s;
+    return null;
+  }
+
+  chat(id) {
+    const s = this.session(id);
+    return s ? { seq: s.chatSeq, cwd: s.cwd, entries: s.chat } : { seq: 0, cwd: '', entries: [] };
+  }
+
   snapshot(now = Date.now()) {
     const all = [...this.files.values()].map((f) => f.s);
     const subsByParent = new Map();
@@ -305,7 +336,7 @@ class Scanner {
         progress: s.todos.length ? { done, total: s.todos.length } : null,
         toolTimes: s.toolTimes.filter((x) => now - x < 30 * 60e3),
         feed: s.feed.slice(-40),
-        lastKind: s.last.kind,
+        lastKind: s.last.kind, chatSeq: s.chatSeq,
       };
     };
     const sessions = all.filter((s) => s.kind === 'session').map((s) => {

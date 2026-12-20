@@ -3,8 +3,10 @@ const path = require('path');
 const fs = require('fs');
 const { Scanner } = require('./src/scanner');
 const { Team } = require('./src/team');
+const { SessionManager } = require('./src/sessions');
 
 const scanner = new Scanner();
+const sessions = new SessionManager();
 let win = null;
 let timer = null;
 
@@ -36,7 +38,10 @@ function createWindow() {
 
 function tick() {
   try { scanner.scan(); } catch (e) { console.error('scan failed', e); }
-  if (win && !win.isDestroyed()) win.webContents.send('snapshot', scanner.snapshot());
+  if (!win || win.isDestroyed()) return;
+  const snap = scanner.snapshot();
+  for (const s of snap.sessions) s.conn = sessions.status(s.sessionId);
+  win.webContents.send('snapshot', snap);
 }
 
 app.whenReady().then(() => {
@@ -59,6 +64,23 @@ app.whenReady().then(() => {
   const team = new Team(path.join(app.getPath('userData'), 'team'), path.join(__dirname, 'team'));
   const safe = (fn) => async (_e, ...a) => { try { return { ok: true, data: await fn(...a) }; } catch (err) { return { ok: false, error: err.message }; } };
   ipcMain.handle('team:list', safe(() => team.list()));
+
+  // Sessions: chat history comes from the transcript; live state from the app-owned process.
+  sessions.on('live', (v) => { if (win && !win.isDestroyed()) win.webContents.send('live', v); });
+  ipcMain.handle('chat:get', safe((id) => ({ ...scanner.chat(id), live: sessions.views().find((v) => v.id === id) || null })));
+  ipcMain.handle('session:start', safe((opts) => sessions.start(opts)));
+  ipcMain.handle('session:send', safe((opts) => {
+    const s = scanner.session(opts.id);
+    return sessions.send({ ...opts, cwd: opts.cwd || (s && s.cwd) });
+  }));
+  ipcMain.handle('session:fork', safe((opts) => {
+    const s = scanner.session(opts.id);
+    return sessions.fork({ ...opts, cwd: s && s.cwd });
+  }));
+  ipcMain.handle('session:respond', safe((id, requestId, decision) => sessions.respond(id, requestId, decision)));
+  ipcMain.handle('session:interrupt', safe((id) => sessions.interrupt(id)));
+  ipcMain.handle('session:mode', safe((id, mode) => sessions.setMode(id, mode)));
+  ipcMain.handle('session:disconnect', safe((id) => sessions.disconnect(id)));
   ipcMain.handle('team:save', safe((role, original) => team.save(role, original)));
   ipcMain.handle('team:remove', safe((name) => team.remove(name)));
   ipcMain.handle('team:reset', safe(() => team.reset()));
@@ -79,4 +101,4 @@ app.whenReady().then(() => {
   }
 });
 
-app.on('window-all-closed', () => { clearInterval(timer); app.quit(); });
+app.on('window-all-closed', () => { clearInterval(timer); sessions.shutdown(); app.quit(); });
