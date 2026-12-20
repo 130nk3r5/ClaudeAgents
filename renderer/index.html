@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'" />
+  <title>Agent Watch</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div class="grid-floor"></div>
+    <div class="scan"></div>
+  </div>
+
+  <header class="titlebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+        <g class="rays">
+          <path d="M50 6 L54 40 L50 50 L46 40Z"/><path d="M50 94 L46 60 L50 50 L54 60Z"/>
+          <path d="M6 50 L40 46 L50 50 L40 54Z"/><path d="M94 50 L60 54 L50 50 L60 46Z"/>
+          <path d="M19 19 L44 42 L50 50 L42 44Z"/><path d="M81 81 L56 58 L50 50 L58 56Z"/>
+          <path d="M81 19 L58 44 L50 50 L56 42Z"/><path d="M19 81 L42 56 L50 50 L44 58Z"/>
+        </g>
+      </svg>
+      <div class="brand-text"><span>AGENT</span><b>//</b><span>WATCH</span></div>
+      <div class="live"><i></i>LIVE</div>
+    </div>
+    <div class="drag-fill"></div>
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="winctl">
+      <button id="btn-min" title="Minimize"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
+      <button id="btn-max" title="Maximize"><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7"/></svg></button>
+      <button id="btn-close" class="close" title="Close"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
+    </div>
+  </header>
+
+  <section class="hud">
+    <div class="stat" data-k="active"><div class="v" id="st-active">0</div><div class="l">Working now</div><div class="glow orange"></div></div>
+    <div class="stat" data-k="idle"><div class="v" id="st-idle">0</div><div class="l">Waiting on you</div><div class="glow cyan"></div></div>
+    <div class="stat"><div class="v" id="st-subs">0</div><div class="l">Subagents</div><div class="glow violet"></div></div>
+    <div class="stat"><div class="v" id="st-tools">0</div><div class="l">Tool calls / 5 min</div><div class="glow pink"></div></div>
+    <div class="stat"><div class="v" id="st-tokens">0</div><div class="l">Output tokens</div><div class="glow green"></div></div>
+    <div class="stat wide">
+      <canvas id="pulse" height="56"></canvas>
+      <div class="l">Fleet activity · 30 min</div>
+    </div>
+  </section>
+
+  <nav class="toolbar">
+    <div class="chips" id="filters">
+      <button class="chip on" data-f="all">All</button>
+      <button class="chip" data-f="active">Working</button>
+      <button class="chip" data-f="idle">Idle</button>
+      <button class="chip" data-f="dormant">Archive</button>
+    </div>
+    <label class="search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" placeholder="Filter by title, project, branch…" spellcheck="false" />
+      <kbd>/</kbd>
+    </label>
+  </nav>
+
+  <main id="grid" class="grid"></main>
+  <div id="empty" class="empty hidden">
+    <div class="radar"><i></i><i></i><i></i><span></span></div>
+    <h2>Scanning for agents…</h2>
+    <p>No Claude Code sessions match. Start <code>claude</code> in a terminal and it will appear here.</p>
+    <p class="dim" id="root-path"></p>
+  </div>
+
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-inner" id="drawer-body"></div>
+  </aside>
+  <div id="scrim" class="scrim"></div>
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
