@@ -59,6 +59,7 @@ function setView(v) {
   $('#grid').classList.toggle('hidden', team);
   $('#filters').classList.toggle('hidden', team);
   $('#searchbox').classList.toggle('hidden', team);
+  $('#btn-new').classList.toggle('hidden', team);
   if (team) { $('#empty').classList.add('hidden'); closeDrawer(); renderTeam(); } else render();
 }
 $('#views').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) setView(b.dataset.v); });

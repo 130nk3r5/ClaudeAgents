@@ -96,9 +96,11 @@ function updateCard(el, s) {
   if (!prev || prev._pipeKey !== pipeKey) $('.pipe', el).innerHTML = team ? renderPipe(s) : '';
   s._pipeKey = pipeKey;
 
-  const metaKey = s.project + s.branch + s.model + team;
+  const conn = (typeof liveById !== 'undefined' && liveById.get(s.id) && liveById.get(s.id).state !== 'exited') ? 'app' : s.conn;
+  const metaKey = s.project + s.branch + s.model + team + conn;
   if (!prev || prev._metaKey !== metaKey) {
     $('.meta', el).innerHTML =
+      (conn === 'app' ? '<span class="pill connpill app">● LIVE HERE</span>' : conn ? '<span class="pill connpill">⌨ TERMINAL</span>' : '') +
       (team ? '<span class="pill teampill">TEAM</span>' : '') +
       `<span title="${esc(s.project)}">${ICON.folder}${esc(shortPath(s.project))}</span>` +
       (s.branch && s.branch !== 'HEAD' ? `<span class="pill">${ICON.branch}${esc(s.branch)}</span>` : '') +
@@ -271,7 +273,7 @@ function render() {
   });
   $('#empty').classList.toggle('hidden', visible.length > 0);
   $('#root-path').textContent = snap.root ? `Watching ${snap.root}` : '';
-  if (openId) renderDrawer();
+  if (openId) { if (chatTab === 'details') renderDrawer(); else refreshChat(); }
 }
 
 /* ---------------- drawer ---------------- */
@@ -285,14 +287,15 @@ function openDrawer(id) {
   $('#drawer').classList.add('on');
   $('#scrim').classList.add('on');
   $('#drawer-body').scrollTop = 0;
-  renderDrawer(true);
+  chatOpened(id);
 }
 function closeDrawer() { openId = null; $('#drawer').classList.remove('on'); $('#scrim').classList.remove('on'); }
 
 function renderDrawer(force) {
   const s = findById(openId);
   const body = $('#drawer-body');
-  if (!s) return closeDrawer();
+  if (!s) { if (!liveById.has(openId)) closeDrawer(); return; }
+  if (chatTab !== 'details') return;
   const sel = getSelection();
   if (!force && sel && !sel.isCollapsed && body.contains(sel.anchorNode)) return; // don't clobber a selection
   const key = JSON.stringify([teamRoles.length, s.status, s.updatedAt, s.toolCalls, s.feed.length, s.todos, (s.subagents || []).map((a) => a.status + a.toolCalls), s.current && s.current.ts]);
@@ -312,7 +315,6 @@ function renderDrawer(force) {
     <div class="d-top">
       <h1>${esc(s.title)}</h1>
       <span class="badge" style="margin-top:6px">${STATUS_LABEL[s.status]}</span>
-      <button class="x" id="d-close" title="Close (Esc)">✕</button>
     </div>
     <div class="meta d-meta">
       <span title="${esc(s.project)}">${ICON.folder}${esc(s.project)}</span>
@@ -366,7 +368,6 @@ function renderDrawer(force) {
         ${e.detail ? `<div class="d">${esc(e.detail)}</div>` : ''}</div>`).join('') : '<div class="dim">No events yet.</div>'}
     </div></div>`;
   body.scrollTop = scroll;
-  $('#d-close').onclick = closeDrawer;
 }
 
 $('#drawer-body').addEventListener('click', async (e) => {
@@ -399,7 +400,7 @@ $('#filters').addEventListener('click', (e) => {
 $('#q').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); render(); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (openId) closeDrawer(); else if (document.activeElement === $('#q')) { $('#q').value = ''; query = ''; $('#q').blur(); render(); } }
-  if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
+  if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { e.preventDefault(); $('#q').focus(); }
 });
 
 // 1s local tick: clock + elapsed timers without waiting for the next snapshot

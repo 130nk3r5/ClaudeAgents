@@ -93,7 +93,7 @@ app.whenReady().then(() => {
   // Dev aid: AGENT_WATCH_SHOT=out.png [AGENT_WATCH_JS="setView('team')"] npm start -> runs the JS, saves a screenshot, quits.
   if (process.env.AGENT_WATCH_SHOT) {
     setTimeout(async () => {
-      if (process.env.AGENT_WATCH_JS) { await win.webContents.executeJavaScript(process.env.AGENT_WATCH_JS); await new Promise((r) => setTimeout(r, 900)); }
+      if (process.env.AGENT_WATCH_JS) { await win.webContents.executeJavaScript(process.env.AGENT_WATCH_JS); await new Promise((r) => setTimeout(r, Number(process.env.AGENT_WATCH_WAIT || 900))); }
       const img = await win.webContents.capturePage();
       fs.writeFileSync(process.env.AGENT_WATCH_SHOT, img.toPNG());
       app.quit();

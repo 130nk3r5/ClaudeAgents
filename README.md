@@ -22,6 +22,16 @@ It tails Claude Code's session transcripts in `~/.claude/projects/**/*.jsonl` (o
 - *Stopped*: a subagent that was interrupted.
 - *Dormant*: no activity for 6 h. These are under the Archive filter.
 
+## Sessions
+
+- **+ New session** starts a Claude Code session in any folder, with a model and permission mode you choose.
+- Click any card to open its **Chat** tab:
+  - Talk to the session, and watch replies stream in with tool calls you can expand.
+  - Answer permission prompts with **Allow**, **Allow & remember** or **Deny**, and answer Claude's multiple-choice questions.
+  - Approve or reject plans, and press **Stop** to interrupt.
+- App-driven sessions run as headless `claude -p --input-format stream-json` processes (`src/sessions.js`). An idle process stops after 15 minutes, and the next message resumes it. Everything is saved as a normal session, so `claude --resume` works too.
+- A session that's open in a terminal can't safely take input from two places. The app detects this with `claude agents --json` and offers **Fork & send** instead, which copies the full history into a new session and leaves the original alone.
+
 ## Team
 
 The **Team** view runs a delivery team built from native Claude Code subagents:
