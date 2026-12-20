@@ -35,6 +35,7 @@ const ICON = {
   chip: '<svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
   term: '<svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
 };
 
 /* ---------------- filtering ---------------- */
@@ -62,7 +63,7 @@ function createCard(id) {
         <circle class="bar" cx="27" cy="27" r="23" fill="none" stroke-width="4" stroke-dasharray="144.5" stroke-dashoffset="144.5"/></svg>
         <div class="pct"></div><div class="core"></div></div>
       <div class="head-main">
-        <div class="title-row"><div class="title"></div><span class="badge"></span></div>
+        <div class="title-row"><div class="title"></div><span class="badge"></span><button class="del" title="Delete session">${ICON.trash}</button></div>
         <div class="meta"></div>
       </div>
     </div>
@@ -79,6 +80,7 @@ function createCard(id) {
     <div class="ctxbar"><i></i></div>
     <div class="subs"></div>`;
   el.addEventListener('click', () => openDrawer(id));
+  $('.del', el).addEventListener('click', (e) => { e.stopPropagation(); deleteSessions([id], true); });
   return el;
 }
 
@@ -329,6 +331,7 @@ function renderDrawer(force) {
       ${s.project ? `<button class="btn" data-open="${esc(s.project)}">${ICON.folder}Open folder</button>` : ''}
       ${runDir ? `<button class="btn" data-open="${esc(runDir)}">${ICON.folder}Open run folder</button>` : ''}
       ${s.sessionId ? `<button class="btn" data-copy="${esc(s.sessionId)}">${ICON.copy}Copy session ID</button>` : ''}
+      ${isSession && s.sessionId ? `<button class="btn danger" data-del="${esc(s.sessionId)}">${ICON.trash}Delete session</button>` : ''}
     </div>
 
     <div class="kv">
@@ -374,8 +377,23 @@ $('#drawer-body').addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.copy) { await api.copy(b.dataset.copy); toast('Copied to clipboard'); }
+  if (b.dataset.del) { deleteSessions([b.dataset.del], true); return; }
   if (b.dataset.open) { const r = await api.openFolder(b.dataset.open); if (r) toast('Folder not found'); }
 });
+
+const fmtBytes = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1e3 ? Math.round(n / 1e3) + ' KB' : (n || 0) + ' B');
+
+// Moves sessions to the Recycle Bin. confirm=true asks first (single deletes from a card or the drawer).
+async function deleteSessions(ids, confirm) {
+  const r = await api.chat.remove(ids, { confirm });
+  if (!r.ok) { toast(r.error); return null; }
+  const { deleted, skipped, cancelled, bytes } = r.data;
+  if (cancelled) return r.data;
+  if (deleted.includes(openId)) closeDrawer();
+  if (deleted.length) toast(`Moved ${deleted.length} session${deleted.length > 1 ? 's' : ''} to the Recycle Bin (${fmtBytes(bytes)})`);
+  else if (skipped.length) toast(`Not deleted: ${skipped[0].reason}`);
+  return r.data;
+}
 
 let toastT;
 function toast(msg) {

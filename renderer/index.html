@@ -51,6 +51,7 @@
       <button class="chip" data-f="idle">Idle</button>
       <button class="chip" data-f="dormant">Archive</button>
     </div>
+    <button class="btn cleanbtn" id="btn-clean" title="Delete old sessions">Clean up</button>
     <button class="btn newbtn" id="btn-new">＋ New session</button>
     <label class="search" id="searchbox">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -128,6 +129,24 @@
     </div>
   </aside>
 
+  <div class="modal hidden" id="cleanup">
+    <div class="modal-card panel wide">
+      <div class="d-top"><h1>Clean up old sessions</h1><button class="x" id="cl-x">✕</button></div>
+      <p class="dim">Selected sessions go to the Recycle Bin: transcript, subagent logs and file history. Restore them from there if you change your mind. Sessions that are running or open in a terminal aren't listed.</p>
+      <div class="cl-bar">
+        <label class="cl-all"><input type="checkbox" id="cl-all" checked /> Select all</label>
+        <select id="cl-age">
+          <option value="1">Inactive for 1 day or more</option>
+          <option value="7" selected>Inactive for 7 days or more</option>
+          <option value="30">Inactive for 30 days or more</option>
+          <option value="0">All inactive sessions</option>
+        </select>
+      </div>
+      <div class="cl-list" id="cl-list"></div>
+      <div class="ed-actions"><button class="btn danger solid" id="cl-go">Move to Recycle Bin</button><span class="msg" id="cl-msg"></span></div>
+    </div>
+  </div>
+
   <div class="modal hidden" id="newsess">
     <div class="modal-card panel">
       <div class="d-top"><h1>New session</h1><button class="x" id="ns-x">✕</button></div>
@@ -149,5 +168,6 @@
   <script src="app.js"></script>
   <script src="team.js"></script>
   <script src="chat.js"></script>
+  <script src="cleanup.js"></script>
 </body>
 </html>

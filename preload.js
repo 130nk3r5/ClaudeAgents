@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('agentWatch', {
     interrupt: (id) => ipcRenderer.invoke('session:interrupt', id),
     setMode: (id, mode) => ipcRenderer.invoke('session:mode', id, mode),
     disconnect: (id) => ipcRenderer.invoke('session:disconnect', id),
+    remove: (ids, opts) => ipcRenderer.invoke('session:delete', ids, opts),
   },
   team: {
     list: () => ipcRenderer.invoke('team:list'),

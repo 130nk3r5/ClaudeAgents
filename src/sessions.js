@@ -237,6 +237,14 @@ class SessionManager extends EventEmitter {
   setMode(id, mode) { const l = this.live.get(id); if (l) l.setMode(mode); }
   disconnect(id) { const l = this.live.get(id); if (l) l.close(); }
 
+  // Stop our own process for a session (if any) and wait for it to exit.
+  release(id) {
+    const l = this.live.get(id);
+    this.live.delete(id);
+    if (!l || l.state === 'exited') return Promise.resolve();
+    return new Promise((resolve) => { l.proc.once('exit', () => resolve()); l.close(); setTimeout(resolve, 5000); });
+  }
+
   onExit(l) { this.emitLive(l); }
 
   emitLive(l, throttle) {

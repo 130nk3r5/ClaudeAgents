@@ -32,6 +32,15 @@ It tails Claude Code's session transcripts in `~/.claude/projects/**/*.jsonl` (o
 - App-driven sessions run as headless `claude -p --input-format stream-json` processes (`src/sessions.js`). An idle process stops after 15 minutes, and the next message resumes it. Everything is saved as a normal session, so `claude --resume` works too.
 - A session that's open in a terminal can't safely take input from two places. The app detects this with `claude agents --json` and offers **Fork & send** instead, which copies the full history into a new session and leaves the original alone.
 
+### Deleting sessions
+
+You can delete a session in three ways: the trash button on a card (it appears on hover), **Delete session** in the Details tab, or **Clean up**, which lists inactive sessions by age with sizes and checkboxes.
+
+- Deleted sessions go to the **Recycle Bin**, so you can restore them from there.
+- Deleting removes the transcript, the subagent logs (`projects/<project>/<id>/`), `file-history/<id>` and `session-env/<id>`.
+- The project's memory folder and your prompt history (`~/.claude/history.jsonl`) are kept.
+- Sessions that are working or open in a terminal can't be deleted.
+
 ## Team
 
 The **Team** view runs a delivery team built from native Claude Code subagents:

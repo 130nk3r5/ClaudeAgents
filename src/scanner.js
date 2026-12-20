@@ -253,6 +253,7 @@ class Scanner {
         changed = true;
       }
       fsx.s.mtime = st.mtimeMs;
+      fsx.s.size = st.size;
       if (st.size > fsx.offset) { this.readNew(fsx, st.size); changed = true; }
       if (info.kind === 'subagent') changed = this.readMeta(fsx) || changed;
     }
@@ -336,7 +337,7 @@ class Scanner {
         progress: s.todos.length ? { done, total: s.todos.length } : null,
         toolTimes: s.toolTimes.filter((x) => now - x < 30 * 60e3),
         feed: s.feed.slice(-40),
-        lastKind: s.last.kind, chatSeq: s.chatSeq,
+        lastKind: s.last.kind, chatSeq: s.chatSeq, bytes: s.size || 0,
       };
     };
     const sessions = all.filter((s) => s.kind === 'session').map((s) => {

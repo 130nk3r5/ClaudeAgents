@@ -4,6 +4,7 @@ const fs = require('fs');
 const { Scanner } = require('./src/scanner');
 const { Team } = require('./src/team');
 const { SessionManager } = require('./src/sessions');
+const { deleteSession } = require('./src/cleanup');
 
 const scanner = new Scanner();
 const sessions = new SessionManager();
@@ -84,6 +85,40 @@ app.whenReady().then(() => {
   ipcMain.handle('session:interrupt', safe((id) => sessions.interrupt(id)));
   ipcMain.handle('session:mode', safe((id, mode) => sessions.setMode(id, mode)));
   ipcMain.handle('session:disconnect', safe((id) => sessions.disconnect(id)));
+
+  // Delete sessions by moving their files to the Recycle Bin. Running sessions are skipped.
+  ipcMain.handle('session:delete', safe(async (ids, opts = {}) => {
+    ids = [...new Set((Array.isArray(ids) ? ids : [ids]).map(String))];
+    const snap = scanner.snapshot();
+    const byId = new Map(snap.sessions.map((s) => [s.sessionId, s]));
+    if (opts.confirm) {
+      const one = ids.length === 1 && byId.get(ids[0]);
+      const r = await dialog.showMessageBox(win, {
+        type: 'warning', buttons: ['Move to Recycle Bin', 'Cancel'], defaultId: 1, cancelId: 1, noLink: true,
+        title: 'Delete session',
+        message: one ? `Delete "${one.title}"?` : `Delete ${ids.length} sessions?`,
+        detail: 'The transcript, subagent logs and file history go to the Recycle Bin, so you can restore them from there.',
+      });
+      if (r.response !== 0) return { cancelled: true, deleted: [], skipped: [] };
+    }
+    const deleted = [], skipped = [];
+    let bytes = 0;
+    for (const id of ids) {
+      const s = byId.get(id), raw = scanner.session(id);
+      if (!s || !raw) { skipped.push({ id, reason: 'not found' }); continue; }
+      const conn = sessions.status(id);
+      if (conn && conn !== 'app') { skipped.push({ id, title: s.title, reason: `open in ${conn === 'background' ? 'a background process' : 'a terminal'}` }); continue; }
+      if (s.status === 'running' || s.status === 'thinking') { skipped.push({ id, title: s.title, reason: 'still working' }); continue; }
+      try {
+        await sessions.release(id);
+        const r = await deleteSession({ root: scanner.root, transcript: raw.file, trash: (p) => shell.trashItem(p) });
+        bytes += r.bytes;
+        deleted.push(id);
+      } catch (err) { skipped.push({ id, title: s.title, reason: err.message }); }
+    }
+    tick();
+    return { deleted, skipped, bytes };
+  }));
   ipcMain.handle('team:save', safe((role, original) => team.save(role, original)));
   ipcMain.handle('team:remove', safe((name) => team.remove(name)));
   ipcMain.handle('team:reset', safe(() => team.reset()));
